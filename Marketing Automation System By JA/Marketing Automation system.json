@@ -1,0 +1,1017 @@
+{
+  "name": "Marketing Automation system",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -624,
+        -160
+      ],
+      "id": "e5ddb5c9-f02c-410d-b389-09433c8b523d",
+      "name": "Receive Leads",
+      "webhookId": "a0f01f27-c5a4-488f-8411-e767dc650cc7"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9dfd5efa-852f-465b-891c-534d24d196dd",
+              "name": "firstName",
+              "value": "={{ String($json.body?.firstName ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "4bfe5d8c-4751-463d-9db9-8baa9218ac36",
+              "name": "lastName",
+              "value": "={{ String($json.body?.lastName ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "ba982fba-66f1-42b6-8f43-5c09df6d5288",
+              "name": "email",
+              "value": "={{ String($json.body?.email ?? '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "a0311fa0-db02-41ea-bcb0-3b4b6060a12a",
+              "name": "company",
+              "value": "={{ String($json.body?.company ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "8833736c-c7d2-4ed0-9fea-087d70aaf6ef",
+              "name": "source",
+              "value": "={{ String($json.body?.source ?? 'unknown').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "97c73f99-fcc2-430e-87ce-6b167ff9979b",
+              "name": "campaignStartedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "84d00225-a440-4c56-b460-6a890884a4fb",
+              "name": "email",
+              "value": "={{ String($json.body?.workEmail ?? '').trim().toLowerCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -400,
+        -160
+      ],
+      "id": "f711a9e4-c8a9-43e3-acfc-8cd56b52d608",
+      "name": "Normalize Lead"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ef17a707-5997-43af-aa0e-57d612e99b2e",
+              "leftValue": "={{ /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.email) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -176,
+        -160
+      ],
+      "id": "c9705e8f-c307-47e1-bd2a-58b2ac8aadc0",
+      "name": "IF Valid Email"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fca9438f-6990-4a7c-b56e-bca245dae3c7",
+              "name": "status",
+              "value": "rejected",
+              "type": "string"
+            },
+            {
+              "id": "5a869169-b779-4861-87f0-f03770fde936",
+              "name": "reason",
+              "value": "Missing or invalid email",
+              "type": "string"
+            },
+            {
+              "id": "b13d6d16-0bb6-4763-b9ac-c383d81f97cc",
+              "name": "processedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        48,
+        -32
+      ],
+      "id": "cdadcfed-adde-4737-91c1-0a7a660b2c60",
+      "name": "Reject Lead"
+    },
+    {
+      "parameters": {
+        "url": "https://javeria.twenty.com/rest/people",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "=emails.primaryEmail[eq]",
+              "value": "={{ $json.email }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization ",
+              "value": " Bearer eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6IjdhNTY0NmJiLTRlYzUtNDM2Ni1hNDNlLTgzZDNkMjVhOTRjNyJ9.eyJzdWIiOiJlYTQ1Mzg0NC01ZWY1LTQ1NzAtOTIwYS1kYjRlNjgxODI5Y2EiLCJ0eXBlIjoiQVBJX0tFWSIsIndvcmtzcGFjZUlkIjoiZWE0NTM4NDQtNWVmNS00NTcwLTkyMGEtZGI0ZTY4MTgyOWNhIiwiaWF0IjoxNzg1MzIxMzI3LCJleHAiOjQ5Mzg5MjEzMjYsImp0aSI6ImRhNjM4N2VhLTMwMGItNGVkZS04ZjA5LTA2NjM5ZmFiYzZiNCJ9._zmzz2p_koeZbwc3mNocD6OIKQHFs0yQ2pMlSIshHmACFQRNX2yDilbf0pvhtqP-MP3EO8UB1QjPkJoBIlnoLg"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        48,
+        -240
+      ],
+      "id": "e72017ec-20b7-4671-b784-557c2f0eb207",
+      "name": "Search Twenty CRM",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f64b6c4e-618f-4bba-b2b3-cd06067d9605",
+              "leftValue": "={{ $json.existingLead }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        480,
+        -240
+      ],
+      "id": "b5d455e7-01a0-4b31-9b9b-82a153275232",
+      "name": "IF Person Exists"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://javeria.twenty.com/rest/people/{{ $('Find Matching Email').item.json.existingLeadId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImIxYjExMjEyLWJiZDQtNDMyZS1iYzE1LTQ2ZWQ3N2JjODE3MiJ9.eyJzdWIiOiJlYTQ1Mzg0NC01ZWY1LTQ1NzAtOTIwYS1kYjRlNjgxODI5Y2EiLCJ0eXBlIjoiQVBJX0tFWSIsIndvcmtzcGFjZUlkIjoiZWE0NTM4NDQtNWVmNS00NTcwLTkyMGEtZGI0ZTY4MTgyOWNhIiwiaWF0IjoxNzg1MTQyNzg0LCJleHAiOjQ5Mzg3NDI3ODQsImp0aSI6IjI4YWU3MTE0LWUyZWUtNDE1My05MDU3LTYyNDhhMDVkNjJjYiJ9.hUXMbC1kMflyC-3PMZcM9ij4Dvkvf4aZPxwXyiteeIWz8hLaEJT9asTUEMSXNmqcL19xuUwfqOeHq348GUAhXQ"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": {\n    \"firstName\": \"{{ $json.firstName }}\",\n    \"lastName\": \"{{ $json.lastName }}\"\n  },\n  \"emails\": {\n    \"primaryEmail\": \"{{ $json.email }}\"\n  }\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        688,
+        -432
+      ],
+      "id": "e9f88582-a209-41b9-8bf2-e3c399f56c3f",
+      "name": "Update Existing Person",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "96e731fd-9173-49ed-a281-b0ac3484c671",
+              "name": "crmPersonId",
+              "value": "={{ $('Search Twenty CRM').first().json.data.people[0].id }}",
+              "type": "string"
+            },
+            {
+              "id": "1cbe4d0e-9251-4465-ac70-9ae3b107d4aa",
+              "name": "firstName",
+              "value": "={{ $('Normalize Lead').first().json.firstName }}",
+              "type": "string"
+            },
+            {
+              "id": "f3ca8bac-8ad1-4c32-9000-59836a40f24a",
+              "name": "lastName",
+              "value": "={{ $('Normalize Lead').first().json.lastName }}",
+              "type": "string"
+            },
+            {
+              "id": "83876363-e674-4b87-99be-7299da114281",
+              "name": "email",
+              "value": "={{ $('Normalize Lead').first().json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "a74f73db-8dd0-400b-96d6-14812cd80299",
+              "name": "company",
+              "value": "={{ $('Normalize Lead').first().json.company }}",
+              "type": "string"
+            },
+            {
+              "id": "87f79c05-1ad1-4302-a71e-be628144833b",
+              "name": "source",
+              "value": "={{ $('Normalize Lead').first().json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "885ccb62-458a-420c-9a74-957f5b7945a3",
+              "name": "campaignStartedAt",
+              "value": "={{ $('Normalize Lead').first().json.campaignStartedAt }}",
+              "type": "string"
+            },
+            {
+              "id": "ad5f442b-09f5-4cd1-812d-e7e6467e5693",
+              "name": "isNewPerson",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        912,
+        -336
+      ],
+      "id": "0e907563-1037-40a1-8bcd-6f79a53b1abd",
+      "name": "Prepare Existing Person"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://javeria.twenty.com/rest/people",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": " Bearer eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6IjdhNTY0NmJiLTRlYzUtNDM2Ni1hNDNlLTgzZDNkMjVhOTRjNyJ9.eyJzdWIiOiJlYTQ1Mzg0NC01ZWY1LTQ1NzAtOTIwYS1kYjRlNjgxODI5Y2EiLCJ0eXBlIjoiQVBJX0tFWSIsIndvcmtzcGFjZUlkIjoiZWE0NTM4NDQtNWVmNS00NTcwLTkyMGEtZGI0ZTY4MTgyOWNhIiwiaWF0IjoxNzg1MzIxMzI3LCJleHAiOjQ5Mzg5MjEzMjYsImp0aSI6ImRhNjM4N2VhLTMwMGItNGVkZS04ZjA5LTA2NjM5ZmFiYzZiNCJ9._zmzz2p_koeZbwc3mNocD6OIKQHFs0yQ2pMlSIshHmACFQRNX2yDilbf0pvhtqP-MP3EO8UB1QjPkJoBIlnoLg"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": {\n    \"firstName\": \"{{$json.firstName}}\",\n    \"lastName\": \"{{$json.lastName}}\"\n  },\n  \"emails\": {\n    \"primaryEmail\": \"{{$json.email}}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        688,
+        -128
+      ],
+      "id": "af3cf63e-2350-4f9b-90c0-2f3e5a7fe743",
+      "name": "Create New Person",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "df4e4d67-0abb-4d40-b2fb-3845296445bc",
+              "name": "crmPersonId",
+              "value": "={{ $json.data?.createPerson?.id || $json.data?.person?.id || $json.data?.id || $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "39089a48-94ed-4de9-9406-dc01454256e8",
+              "name": "firstName",
+              "value": "={{ $('Normalize Lead').first().json.firstName }}",
+              "type": "string"
+            },
+            {
+              "id": "65135aa0-6a3b-4ed7-bb4e-9ba0135717c7",
+              "name": "lastName",
+              "value": "={{ $('Normalize Lead').first().json.lastName }}",
+              "type": "string"
+            },
+            {
+              "id": "34cd276c-944a-4f3c-a3c6-3f3cd11d7f8e",
+              "name": "email",
+              "value": "={{ $('Normalize Lead').first().json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "0787550d-86b1-4f05-a121-bc051618b6e0",
+              "name": "company",
+              "value": "={{ $('Normalize Lead').first().json.company }}",
+              "type": "string"
+            },
+            {
+              "id": "6b4410f8-76be-40c8-af9b-f560d033239c",
+              "name": "source",
+              "value": "={{ $('Normalize Lead').first().json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "27882c8a-1fa5-4c3f-816a-58ed3f957fe2",
+              "name": "campaignStartedAt",
+              "value": "={{ $('Normalize Lead').first().json.campaignStartedAt }}",
+              "type": "string"
+            },
+            {
+              "id": "89595edd-eb13-48eb-b255-96a31864d799",
+              "name": "isNewPerson",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        912,
+        -128
+      ],
+      "id": "c5e72e3f-d4ba-4588-a6d7-2744583ed4dd",
+      "name": "Prepare New Person"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "campaignSteps",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        -240
+      ],
+      "id": "a686f531-5b59-4919-8621-66b7ab2ccbe8",
+      "name": "Split Campaign Steps"
+    },
+    {
+      "parameters": {
+        "amount": "={{ Number($json.delaySeconds.replace('=','')) }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1776,
+        -240
+      ],
+      "id": "14aebbd2-d8d2-4b36-92f9-b8186dfc7997",
+      "name": "Wait Until Step",
+      "webhookId": "acead136-6a98-4010-b2f0-539ca2040361"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 1,
+        "filters": {
+          "q": "=from:{{ $json.email }}",
+          "readStatus": "both",
+          "receivedAfter": "={{ $json.campaignStartedAt }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        -240
+      ],
+      "id": "40294df3-6848-4105-9815-497b65a39afe",
+      "name": "Check for Reply",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "777046a3-d859-4686-906e-a7ab9e02e41b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WvKjamGVmhVx6S5f",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a4150806-28a9-47ae-afbb-512a9a562034",
+              "leftValue": "={{ !!($json.id || $json.messageId || $json.threadId) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2224,
+        -240
+      ],
+      "id": "8ca29fa8-7efb-4e5c-8f63-06728c8e30a6",
+      "name": "IF Reply Found"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7842722-1043-4f42-8f5c-3e9a169a0fa1",
+              "name": "crmPersonId",
+              "value": "={{ $('Split Campaign Steps').item.json.crmPersonId }}",
+              "type": "string"
+            },
+            {
+              "id": "2ea6918b-cbaf-4552-960f-790b6067dc53",
+              "name": "finalStatus",
+              "value": "ENGAGED",
+              "type": "string"
+            },
+            {
+              "id": "9c2ad6d1-414d-4f6f-8ccd-072cdbfbde8b",
+              "name": "updatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2448,
+        -336
+      ],
+      "id": "feb62625-865a-4e89-ac9e-0ed1808cc285",
+      "name": "Set Engaged Status"
+    },
+    {
+      "parameters": {
+        "sendTo": "=={{ $('Split Campaign Steps').item.json.email }}",
+        "subject": "={{ $('Wait Until Step').first().json.campaignSteps.subject }}",
+        "emailType": "text",
+        "message": "={{ $('Wait Until Step').first().json.campaignSteps.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2448,
+        -128
+      ],
+      "id": "207e8007-99d4-456d-bc02-3a611bc5749b",
+      "name": "Send Current Email",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "25b6553b-9b97-433d-926c-d933bbf0ab1d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WvKjamGVmhVx6S5f",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3d26c9ae-4091-444c-adda-a7e1b71f3dab",
+              "leftValue": "={{ $('Split Campaign Steps').item.json.step === 3 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2656,
+        -128
+      ],
+      "id": "0853212c-15dc-4f60-9f49-67117279c947",
+      "name": "IF Final Step"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "38381620-f0d2-4d9d-9b56-cd1d89105268",
+              "name": "crmPersonId",
+              "value": "={{ $('Split Campaign Steps').item.json.crmPersonId }}",
+              "type": "string"
+            },
+            {
+              "id": "0b5d55de-7f42-40af-9f45-f3de40b226d1",
+              "name": "finalStatus",
+              "value": "INACTIVE",
+              "type": "string"
+            },
+            {
+              "id": "1847f94c-030d-443c-bc3d-d73468192a63",
+              "name": "updatedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2880,
+        -128
+      ],
+      "id": "195c99ec-9a2a-450c-8342-f0b81dbdd9e3",
+      "name": "Set Inactive Status"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://javeria.twenty.com/rest/people/{{ $json.crmPersonId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImIxYjExMjEyLWJiZDQtNDMyZS1iYzE1LTQ2ZWQ3N2JjODE3MiJ9.eyJzdWIiOiJlYTQ1Mzg0NC01ZWY1LTQ1NzAtOTIwYS1kYjRlNjgxODI5Y2EiLCJ0eXBlIjoiQVBJX0tFWSIsIndvcmtzcGFjZUlkIjoiZWE0NTM4NDQtNWVmNS00NTcwLTkyMGEtZGI0ZTY4MTgyOWNhIiwiaWF0IjoxNzg1MTQyNzg0LCJleHAiOjQ5Mzg3NDI3ODQsImp0aSI6IjI4YWU3MTE0LWUyZWUtNDE1My05MDU3LTYyNDhhMDVkNjJjYiJ9.hUXMbC1kMflyC-3PMZcM9ij4Dvkvf4aZPxwXyiteeIWz8hLaEJT9asTUEMSXNmqcL19xuUwfqOeHq348GUAhXQ"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jobTitle\": \"{{ $json.finalStatus }}\"\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3104,
+        -240
+      ],
+      "id": "530e89de-34bf-4f1d-a2a3-ae2a5a1510cd",
+      "name": "Update Final CRM Status",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const inputEmail = $('Normalize Lead').item.json.email;\n\nconst people = $json.data.people || [];\n\nconst match = people.find(person =>\n  person.emails?.primaryEmail?.toLowerCase() === inputEmail.toLowerCase()\n);\n\nreturn {\n  json: {\n    ...$('Normalize Lead').item.json,\n    existingLead: !!match,\n    existingLeadId: match?.id || null\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        -240
+      ],
+      "id": "9739128f-3d6f-4e9a-af23-90266853b158",
+      "name": "Find Matching Email"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": []
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1264,
+        224
+      ],
+      "id": "e30ef179-2c7e-4b53-93e9-ae1b6a7b3c5b",
+      "name": "Build Campaign Steps1"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    ...$json,\n    campaignSteps: [\n      {\n        step: 1,\n        delaySeconds: 1,\n        subject: `Quick question about ${$json.company || 'your business'}`,\n        message: `Hi ${$json.firstName || 'there'},\n\nI wanted to reach out because ${$json.company || 'your business'} may benefit from better automation.\n\nI help businesses automate lead management, CRM updates, and follow-up workflows.\n\nWould you be open to a quick conversation?\n\nBest,\nJaveria`\n      },\n      {\n        step: 2,\n        delaySeconds: 60,\n        subject: `Following up — ${$json.company || 'your business'}`,\n        message: `Hi ${$json.firstName || 'there'},\n\nJust following up on my previous email.\n\nIs improving your lead management and follow-up process something your team is considering?\n\nBest,\nJaveria`\n      },\n      {\n        step: 3,\n        delaySeconds: 120,\n        subject: `Final follow-up — ${$json.company || 'your business'}`,\n        message: `Hi ${$json.firstName || 'there'},\n\nI wanted to send one final follow-up.\n\nIf now is not the right time, no problem.\n\nBest,\nJaveria`\n      }\n    ]\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        -240
+      ],
+      "id": "4e6793fe-caa8-450f-b5a1-159e18d4c6c6",
+      "name": "buildcompaignsteps"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d154437-f23c-408c-9ba4-031835f89a56",
+              "name": "=recipientEmail",
+              "value": "=={{ $('Prepare New Person').item.json.email || $('Prepare Existing Person').item.json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "d6e014ef-d48c-4144-abd0-ea440a2332c3",
+              "name": "=delaySeconds",
+              "value": "=={{ Number($json.campaignSteps.delaySeconds) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1584,
+        -240
+      ],
+      "id": "ebb4ec95-2eb7-4ba9-bd5d-4b071422a084",
+      "name": "set email data"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Leads": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead": {
+      "main": [
+        [
+          {
+            "node": "IF Valid Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Valid Email": {
+      "main": [
+        [
+          {
+            "node": "Search Twenty CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Twenty CRM": {
+      "main": [
+        [
+          {
+            "node": "Find Matching Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Person Exists": {
+      "main": [
+        [
+          {
+            "node": "Update Existing Person",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create New Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Existing Person": {
+      "main": [
+        [
+          {
+            "node": "buildcompaignsteps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create New Person": {
+      "main": [
+        [
+          {
+            "node": "Prepare New Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare New Person": {
+      "main": [
+        [
+          {
+            "node": "buildcompaignsteps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Campaign Steps": {
+      "main": [
+        [
+          {
+            "node": "set email data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Until Step": {
+      "main": [
+        [
+          {
+            "node": "Check for Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check for Reply": {
+      "main": [
+        [
+          {
+            "node": "IF Reply Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Reply Found": {
+      "main": [
+        [
+          {
+            "node": "Set Engaged Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Current Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Engaged Status": {
+      "main": [
+        [
+          {
+            "node": "Update Final CRM Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Current Email": {
+      "main": [
+        [
+          {
+            "node": "IF Final Step",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Final Step": {
+      "main": [
+        [
+          {
+            "node": "Set Inactive Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Inactive Status": {
+      "main": [
+        [
+          {
+            "node": "Update Final CRM Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Existing Person": {
+      "main": [
+        [
+          {
+            "node": "Prepare Existing Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Matching Email": {
+      "main": [
+        [
+          {
+            "node": "IF Person Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buildcompaignsteps": {
+      "main": [
+        [
+          {
+            "node": "Split Campaign Steps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set email data": {
+      "main": [
+        [
+          {
+            "node": "Wait Until Step",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "82320adb-5fab-4242-983f-31bff3af9f25",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "48e34affcb9e1140761c7c9df0d826506ff8a32fc8fb41602cf44f7457d28573"
+  },
+  "nodeGroups": [],
+  "id": "B81hdhRe1pLzeNQw",
+  "tags": []
+}
